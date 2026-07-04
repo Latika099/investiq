@@ -1,4 +1,7 @@
 import { NextResponse } from 'next/server';
+import { getAnalyticalModel } from '@/lib/ai/groqModel';
+import { decisionPrompt } from '@/lib/ai/prompts';
+import { parseJsonSafely } from '@/lib/ai/parsers';
 
 export async function POST(request) {
   try {
@@ -67,87 +70,24 @@ Volume Observation: ${aiAnalysis.volumeObservation || 'N/A'}
 Key Takeaway: ${aiAnalysis.keyTakeaway || 'N/A'}
 ` : 'No prior AI market analysis supplied';
 
-    const systemPrompt = `You are a strict institutional financial investment decision system. 
-You must analyze the provided factual market evidence, stock score metrics, and market analyses, and make a binary INVEST or PASS decision.
-Return a structured JSON output exactly matching this schema:
-{
-  "decision": "INVEST" | "PASS", // Must be exactly INVEST or PASS. Do not return HOLD, WATCH, or any other option.
-  "confidence": 82, // An integer between 0 and 100 capturing the confidence of your classification based purely on evidence provided
-  "reasons": [ // Exactly 3 distinct, concise string reasons evaluating the strongest positive and negative aspects from the provided data.
-    "Reason 1 here...",
-    "Reason 2 here...",
-    "Reason 3 here..."
-  ],
-  "mainRisk": "A clear description of the most prominent risk from the supplied data.",
-  "investorProfile": "A concise description of the type of investor this security may suit based on the volatility and momentum."
-}
-
-Rules:
-1. Base your decision ONLY on the supplied numbers and analysis. Do not invent financial data or use unsupplied real-world info (like external news or unseen corporate earnings).
-2. Weigh strengths against risks realistically.
-3. Decision must be strictly INVEST or PASS.
-4. Confidence must not be described as probability of profit. It represents your confidence in your classification based strictly on the metrics.
-5. Avoid promotional language or guaranteeing future returns.
-6. Provide exactly ONE JSON object as output and nothing else.`;
-
-    const userPrompt = `Asset: ${companyName} (${symbol})
-Time Period Range: ${selectedRange || 'N/A'}
-Latest Close Price: ${latestClose || 'N/A'}
-Absolute Period Change: ${absoluteChange || '0'}
-Percentage Period Return: ${percentageChange || '0'}%
-High over Period: ${periodHigh || 'N/A'}
-Low over Period: ${periodLow || 'N/A'}
-Average Daily Volume: ${averageVolume || 'N/A'}
-
---- Scorecard Information ---
-${scoreStr}
-
---- Market Analysis Context ---
-${aiAnalysisStr}
-
---- Recent Daily Logs (oldest to newest) ---
-${pricesStr}
-
-Provide your single binary INVEST/PASS JSON response now.`;
-
-    const response = await fetch("https://api.groq.com/openai/v1/chat/completions", {
-      method: "POST",
-      headers: {
-        "Authorization": `Bearer ${apiKey.trim()}`,
-        "Content-Type": "application/json"
-      },
-      body: JSON.stringify({
-        model: "llama-3.3-70b-versatile",
-        messages: [
-          { role: "system", content: systemPrompt },
-          { role: "user", content: userPrompt }
-        ],
-        response_format: { type: "json_object" },
-        temperature: 0.1,
-        max_tokens: 1500
-      })
-    });
-
-    if (!response.ok) {
-      console.error("Groq decision error:", await response.text());
-      return NextResponse.json(
-        { success: false, error: "Failed upstream completion request from intelligence partner." },
-        { status: 502 }
-      );
-    }
-
-    const payload = await response.json();
-    const messageContent = payload?.choices?.[0]?.message?.content;
-
-    if (!messageContent) {
-      return NextResponse.json(
-        { success: false, error: "Empty intelligence response parsed from upstream partner." },
-        { status: 502 }
-      );
-    }
-
     try {
-      const parsedDecision = JSON.parse(messageContent);
+      const model = getAnalyticalModel();
+      const chain = decisionPrompt.pipe(model).pipe(parseJsonSafely);
+      
+      const parsedDecision = await chain.invoke({
+        companyName,
+        symbol,
+        selectedRange: selectedRange || 'N/A',
+        latestClose: latestClose || 'N/A',
+        absoluteChange: absoluteChange || '0',
+        percentageChange: percentageChange || '0',
+        periodHigh: periodHigh || 'N/A',
+        periodLow: periodLow || 'N/A',
+        averageVolume: averageVolume || 'N/A',
+        scoreStr,
+        aiAnalysisStr,
+        pricesStr
+      });
       
       // Validate schema exactly
       if (parsedDecision.decision !== 'INVEST' && parsedDecision.decision !== 'PASS') {
@@ -166,12 +106,12 @@ Provide your single binary INVEST/PASS JSON response now.`;
         success: true,
         decision: parsedDecision
       });
-    } catch (parseError) {
-      console.error("Failed to parse/validate JSON decision payload:", messageContent, parseError.message);
+    } catch (llmError) {
+      console.error("Failed to parse/validate JSON decision payload or upstream failed:", llmError);
       return NextResponse.json(
         {
           success: false,
-          error: "Internal error parsing structured response payload."
+          error: "Internal error parsing structured response payload or upstream failed."
         },
         { status: 502 }
       );
