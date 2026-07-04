@@ -29,6 +29,12 @@ export default function FinancialTerminal() {
   const [aiLoading, setAiLoading] = useState(false);
   const [aiError, setAiError] = useState(null);
 
+  // AI decision state
+  const [aiDecision, setAiDecision] = useState(null);
+  const [aiDecisionLoading, setAiDecisionLoading] = useState(false);
+  const [aiDecisionError, setAiDecisionError] = useState(null);
+  const decisionAttemptRef = useRef(0);
+
   const abortControllerRef = useRef(null);
 
   // Trigger search on submit/click
@@ -144,6 +150,12 @@ export default function FinancialTerminal() {
     setSearchResults([]);
     setSearchQuery('');
     
+    // Clear decision states on changing company
+    setAiDecision(null);
+    setAiDecisionError(null);
+    setAiDecisionLoading(false);
+    decisionAttemptRef.current += 1;
+    
     // Fetch historical data
     try {
       setChartLoading(true);
@@ -166,6 +178,67 @@ export default function FinancialTerminal() {
       setChartError('Market history endpoint is currently offline.');
     } finally {
       setChartLoading(false);
+    }
+  };
+
+  // Trigger AI distinct investment decision
+  const handleGenerateDecision = async () => {
+    if (!selectedCompany || filteredPrices.length === 0) return;
+    if (aiDecisionLoading) return;
+
+    decisionAttemptRef.current += 1;
+    const currentAttempt = decisionAttemptRef.current;
+
+    setAiDecisionLoading(true);
+    setAiDecisionError(null);
+    setAiDecision(null);
+
+    const recentPrices = filteredPrices.slice(-30).map(p => ({
+      date: p.date,
+      close: p.close,
+      volume: p.volume,
+    }));
+
+    const payload = {
+      companyName: selectedCompany.name,
+      symbol: selectedCompany.symbol,
+      selectedRange,
+      latestClose: stats.latestClose,
+      absoluteChange: stats.absoluteChange,
+      percentageChange: stats.percentageChange,
+      periodHigh: stats.periodHigh,
+      periodLow: stats.periodLow,
+      averageVolume: stats.averageVolume,
+      recentPrices,
+      scoreData,
+      aiAnalysis
+    };
+
+    try {
+      const response = await fetch('/api/ai/decision', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(payload),
+      });
+
+      const data = await response.json();
+      
+      // Prevent stale response mapping
+      if (decisionAttemptRef.current !== currentAttempt) return;
+
+      if (data.success && data.decision) {
+        setAiDecision(data.decision);
+      } else {
+        setAiDecisionError(data.error || 'Investment decision could not be generated. Please try again.');
+      }
+    } catch (err) {
+      if (decisionAttemptRef.current !== currentAttempt) return;
+      console.error('AI Decision Error:', err);
+      setAiDecisionError('Investment decision could not be generated. Please try again.');
+    } finally {
+      if (decisionAttemptRef.current === currentAttempt) {
+        setAiDecisionLoading(false);
+      }
     }
   };
 
@@ -584,6 +657,95 @@ export default function FinancialTerminal() {
             aiAnalysis={aiAnalysis}
             filteredPrices={filteredPrices}
           />
+
+          {/* AI Investment Decision */}
+          <section className="bg-zinc-950 border border-zinc-800 rounded p-4 flex flex-col gap-4">
+            <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 border-b border-zinc-900 pb-3">
+              <span className="text-sm font-semibold tracking-wide text-zinc-400 font-mono">
+                AI INVESTMENT DECISION
+              </span>
+              <button
+                onClick={handleGenerateDecision}
+                disabled={aiDecisionLoading || filteredPrices.length === 0}
+                className="px-4 py-1.5 text-xs font-mono font-bold border border-zinc-600 text-zinc-300 bg-zinc-900 hover:bg-zinc-800 rounded transition disabled:opacity-40 disabled:cursor-not-allowed"
+              >
+                {aiDecisionLoading ? '⬤ ANALYZING INVESTMENT CASE...' : '⬡ GENERATE INVESTMENT DECISION'}
+              </button>
+            </div>
+
+            {aiDecisionError && (
+              <div className="text-xs font-mono text-red-400 border border-red-900/40 bg-red-950/10 rounded p-3">
+                [AI ERROR]: {aiDecisionError}
+              </div>
+            )}
+
+            {aiDecisionLoading && !aiDecisionError && (
+              <div className="flex flex-col gap-2 animate-pulse">
+                 <div className="h-20 bg-zinc-900 rounded mb-2" />
+                 <div className="h-10 bg-zinc-900 rounded" />
+                 <div className="h-10 bg-zinc-900 rounded" />
+                 <div className="h-10 bg-zinc-900 rounded" />
+              </div>
+            )}
+
+            {aiDecision && !aiDecisionLoading && (
+              <div className="flex flex-col gap-4">
+                
+                {/* Decision Output */}
+                <div className={`border ${aiDecision.decision === 'INVEST' ? 'border-emerald-900/50 bg-emerald-950/20' : 'border-red-900/50 bg-red-950/20'} rounded p-4 flex items-center justify-between`}>
+                  <div className="flex flex-col">
+                    <span className="text-[10px] font-mono font-bold uppercase tracking-wider mb-1 text-zinc-500">DECISION</span>
+                    <span className={`text-2xl font-bold font-mono ${aiDecision.decision === 'INVEST' ? 'text-emerald-400' : 'text-red-400'}`}>
+                      {aiDecision.decision}
+                    </span>
+                  </div>
+                  <div className="flex flex-col text-right">
+                    <span className="text-[10px] font-mono font-bold uppercase tracking-wider mb-1 text-zinc-500">CONFIDENCE</span>
+                    <span className={`text-xl font-bold font-mono ${aiDecision.decision === 'INVEST' ? 'text-emerald-400' : 'text-red-400'}`}>
+                      {aiDecision.confidence}%
+                    </span>
+                  </div>
+                </div>
+
+                <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                  {/* Reasons */}
+                  <div className="border border-zinc-800 rounded p-3 flex flex-col gap-2">
+                    <div className="text-[10px] font-mono font-bold uppercase tracking-wider mb-1 text-zinc-500">WHY</div>
+                    {Array.isArray(aiDecision.reasons) ? aiDecision.reasons.map((r, i) => (
+                      <div key={i} className="text-sm font-mono text-zinc-300 flex items-start gap-2">
+                        <span className="text-zinc-600">›</span> 
+                        <span>{r}</span>
+                      </div>
+                    )) : null}
+                  </div>
+
+                  <div className="flex flex-col gap-4">
+                    {/* Main Risk */}
+                    <div className="border border-zinc-800 rounded p-3">
+                      <div className="text-[10px] font-mono font-bold uppercase tracking-wider mb-1 text-red-500/70">MAIN RISK</div>
+                      <p className="text-sm font-mono text-zinc-300 leading-relaxed">{aiDecision.mainRisk}</p>
+                    </div>
+
+                    {/* Investor Profile Fit */}
+                    <div className="border border-zinc-800 rounded p-3">
+                      <div className="text-[10px] font-mono font-bold uppercase tracking-wider mb-1 text-zinc-500">INVESTOR PROFILE FIT</div>
+                      <p className="text-sm font-mono text-zinc-300 leading-relaxed">{aiDecision.investorProfile}</p>
+                    </div>
+                  </div>
+                </div>
+
+                <p className="text-[10px] font-mono text-zinc-600 border-t border-zinc-900 pt-3 mt-1">
+                  AI-generated research decision for educational purposes only. This is not financial advice.
+                </p>
+              </div>
+            )}
+
+            {!aiDecision && !aiDecisionLoading && !aiDecisionError && (
+              <p className="text-xs font-mono text-zinc-600 py-2">
+                Click GENERATE INVESTMENT DECISION to receive a binary classification based on current evidence.
+              </p>
+            )}
+          </section>
 
           {/* Compare Stocks */}
           <CompareSection
