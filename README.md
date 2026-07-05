@@ -974,7 +974,7 @@ AI was used for:
 The development process remained iterative. AI suggestions were tested against the running application, and implementation issues were debugged through local testing and deployment logs.
 
 Where applicable, AI development conversation logs are included separately with the submission to provide insight into the development and problem-solving process.
-
+A summary of the AI-assisted development process is available in [`AI_DEVELOPMENT_LOG.md`](./AI_DEVELOPMENT_LOG.md).
 ---
 
 # 12. Limitations
