@@ -1,36 +1,1027 @@
-This is a [Next.js](https://nextjs.org) project bootstrapped with [`create-next-app`](https://github.com/vercel/next.js/tree/canary/packages/create-next-app).
+# InvestIQ — AI-Powered Investment Research Agent
 
-## Getting Started
+InvestIQ is an AI-powered investment research application that analyzes historical market data for publicly listed companies and generates structured investment research, quantitative intelligence scores, investment decisions, and stock comparisons.
 
-First, run the development server:
+The application combines structured financial market data with deterministic financial metrics and LLM-based reasoning. A user can search for a company or stock ticker, inspect its historical performance, generate an AI market analysis, receive an INVEST or PASS decision with reasoning, and compare two supported equities.
 
-```bash
-npm run dev
-# or
-yarn dev
-# or
-pnpm dev
-# or
-bun dev
-```
+> Disclaimer: InvestIQ is built for educational and research purposes only. The generated analysis and investment decisions are not financial advice.
 
-Open [http://localhost:3000](http://localhost:3000) with your browser to see the result.
+---
 
-You can start editing the page by modifying `app/page.js`. The page auto-updates as you edit the file.
+## Live Application
 
-This project uses [`next/font`](https://nextjs.org/docs/app/building-your-application/optimizing/fonts) to automatically optimize and load [Geist](https://vercel.com/font), a new font family for Vercel.
+The application is deployed online using Vercel.
 
-## Learn More
+**Live Demo:** https://investiq-coral.vercel.app/
 
-To learn more about Next.js, take a look at the following resources:
+**GitHub Repository:** https://github.com/Latika099/investiq
 
-- [Next.js Documentation](https://nextjs.org/docs) - learn about Next.js features and API.
-- [Learn Next.js](https://nextjs.org/learn) - an interactive Next.js tutorial.
+---
+## Quick Demo Flow
 
-You can check out [the Next.js GitHub repository](https://github.com/vercel/next.js) - your feedback and contributions are welcome!
+For a quick end-to-end test of InvestIQ:
 
-## Deploy on Vercel
+1. Search for `AAPL` or `Apple`.
+2. Select Apple Inc. and review the historical market data and chart.
+3. Click **GENERATE AI ANALYSIS** to generate the structured market analysis.
+4. Review the **Stock Intelligence Scorecard**.
+5. Click **GENERATE INVESTMENT DECISION** to receive an `INVEST` or `PASS` decision with confidence, reasoning, risk, and investor profile fit.
+6. Scroll to **COMPARE STOCKS** and search for `MSFT`.
+7. Select Microsoft Corporation as Stock B.
+8. Review the normalized performance comparison and metrics table.
+9. Click **GENERATE AI COMPARISON** to generate the comparative AI research summary.
 
-The easiest way to deploy your Next.js app is to use the [Vercel Platform](https://vercel.com/new?utm_medium=default-template&filter=next.js&utm_source=create-next-app&utm_campaign=create-next-app-readme) from the creators of Next.js.
+# 1. Overview
 
-Check out our [Next.js deployment documentation](https://nextjs.org/docs/app/building-your-application/deploying) for more details.
+InvestIQ is designed as an AI-assisted investment research terminal.
+
+The user begins by searching for a company using either its company name or stock ticker. The application retrieves available market data, calculates performance and risk metrics, displays historical price movement, and allows the user to trigger multiple AI research workflows.
+
+The application provides the following major capabilities:
+
+### Company Search
+
+Users can search using:
+
+- Company name, for example `Apple`
+- Stock ticker, for example `AAPL`
+- Other supported publicly listed securities available through the configured market data provider
+
+Search results are ranked so that ticker matches and major exchange listings are prioritized.
+
+The availability of historical data depends on the coverage and subscription limits of the external market data provider.
+
+### Historical Market Research
+
+After selecting a company, InvestIQ retrieves and processes historical market data.
+
+The terminal displays:
+
+- Latest closing price
+- Absolute price change
+- Percentage return
+- Period high
+- Period low
+- Average daily trading volume
+- Historical candlestick chart
+- Volume chart
+- Multiple time-range controls
+
+Available time ranges include:
+
+- 1 Month
+- 6 Months
+- 1 Year
+- 5 Years
+- Maximum available range
+
+### AI Market Analysis
+
+After selecting a company and loading its market data, the user can click:
+
+**GENERATE AI ANALYSIS**
+
+The application sends structured financial metrics and selected historical market observations through a LangChain.js pipeline.
+
+The AI produces structured research containing:
+
+- Trend Summary
+- Momentum Analysis
+- Volatility / Risk Analysis
+- Price Position
+- Volume Observation
+- Key Takeaway
+
+The AI analysis is generated only when the user clicks the button. This prevents unnecessary LLM API calls and gives the user explicit control over AI generation.
+
+### Stock Intelligence Scorecard
+
+InvestIQ generates a quantitative intelligence score for the selected security.
+
+The scorecard evaluates factors including:
+
+- Price trend
+- Recent momentum
+- Risk level
+- Volatility
+- Price position within the historical range
+
+The scorecard displays:
+
+- Overall score out of 100
+- Confidence level
+- Trend classification
+- Momentum classification
+- Risk classification
+- Volatility classification
+- Key strengths
+- Key risks
+- Important factors to watch
+
+The scorecard is primarily deterministic and metric-driven rather than being completely generated by the LLM.
+
+This design provides a transparent quantitative layer alongside the AI-generated qualitative analysis.
+
+### AI Investment Decision
+
+After reviewing the market analysis and scorecard, the user can click:
+
+**GENERATE INVESTMENT DECISION**
+
+The AI evaluates the available research context and returns a structured decision.
+
+The output contains:
+
+- `INVEST` or `PASS`
+- Confidence percentage
+- Exactly three supporting reasons
+- Main identified risk
+- Suitable investor profile
+
+The decision workflow uses the existing market metrics, quantitative scorecard information, historical price observations, and previous AI market analysis as context.
+
+The generated response is parsed and validated before being displayed in the interface.
+
+### Stock Comparison
+
+The user can compare the currently selected Stock A with another Stock B.
+
+To compare securities:
+
+1. Search and select the primary company.
+2. Scroll to the **COMPARE STOCKS** section.
+3. Search for a second company or ticker.
+4. Select the comparison stock.
+5. Review the normalized performance chart and comparison table.
+6. Click **GENERATE AI COMPARISON** to generate an AI-powered comparative analysis.
+
+The comparison section evaluates metrics such as:
+
+- Period return
+- Absolute price change
+- Period high
+- Period low
+- Average volume
+- Volatility
+- Maximum drawdown
+- Intelligence score
+
+The AI comparison output identifies:
+
+- Performance Leader
+- Risk Leader
+- Momentum Leader
+- Overall Comparison Summary
+- Key Trade-off
+
+---
+
+# 2. Tech Stack
+
+## Frontend
+
+- Next.js
+- React
+- JavaScript
+- CSS
+- TradingView Lightweight Charts
+
+## Backend
+
+- Next.js API Routes
+- Node.js runtime
+
+## AI Layer
+
+- LangChain.js
+- Groq API
+- LLM-based structured financial reasoning
+- Prompt templates
+- Runnable chain composition
+- Structured JSON parsing and validation
+
+## Financial Data
+
+- Financial Modeling Prep API
+
+The financial data API is used for company search and historical market information.
+
+## Deployment
+
+- Vercel
+
+## Development and Version Control
+
+- Git
+- GitHub
+- AI-assisted development workflow
+
+---
+
+# 3. How to Run the Project Locally
+
+## Prerequisites
+
+Before running InvestIQ, install:
+
+- Node.js
+- npm
+- Git
+
+You also need API credentials for:
+
+- Financial Modeling Prep API
+- Groq API
+
+## Step 1: Clone the Repository
+
+Clone the project repository:
+
+    git clone https://github.com/Latika099/investiq.git
+
+Move into the project directory:
+
+    cd investiq
+
+## Step 2: Install Dependencies
+
+Run:
+
+    npm install
+
+This installs all project dependencies defined in `package.json`.
+
+## Step 3: Configure Environment Variables
+
+Create a file named:
+
+    .env.local
+
+in the root directory.
+
+Add the following variables:
+
+    FMP_API_KEY=your_financial_modeling_prep_api_key
+    GROQ_API_KEY=your_groq_api_key
+
+Important:
+
+Do not add `.env.local` to GitHub or expose API keys publicly.
+
+The environment file should remain excluded through `.gitignore`.
+
+## Step 4: Start the Development Server
+
+Run:
+
+    npm run dev
+
+The application will start locally.
+
+Open the local development URL shown in the terminal, normally:
+
+    http://localhost:3000
+
+## Step 5: Production Build Test
+
+Before deployment, verify that the project builds successfully:
+
+    npm run build
+
+A successful production build confirms that the application can be compiled for deployment.
+
+---
+
+# 4. How to Use InvestIQ
+
+## Step 1: Search for a Company
+
+Enter a company name or ticker in the Equity Search field.
+
+Examples:
+
+    Apple
+
+or:
+
+    AAPL
+
+Click **Search**.
+
+Select the appropriate result.
+
+The application will retrieve available historical market data and display the company's research dashboard.
+
+## Step 2: Explore Historical Performance
+
+Review:
+
+- Historical chart
+- Latest closing price
+- Absolute price change
+- Percentage change
+- Period high and low
+- Average trading volume
+
+Use the time-range controls to change the analysis period.
+
+## Step 3: Generate AI Market Analysis
+
+Scroll to:
+
+**AI MARKET ANALYSIS**
+
+Click:
+
+**GENERATE AI ANALYSIS**
+
+Wait for the AI workflow to complete.
+
+The generated report will contain trend, momentum, risk, price-position, volume, and key-takeaway sections.
+
+## Step 4: Review the Intelligence Scorecard
+
+The Stock Intelligence Scorecard displays the quantitative evaluation of the selected security.
+
+Review:
+
+- Overall score
+- Trend
+- Momentum
+- Risk
+- Volatility
+- Strengths
+- Risks
+- What to Watch
+
+The expandable explanation section provides additional context about the scoring logic.
+
+## Step 5: Generate an Investment Decision
+
+Scroll to:
+
+**AI INVESTMENT DECISION**
+
+Click:
+
+**GENERATE INVESTMENT DECISION**
+
+The AI agent processes the available research context and generates:
+
+- INVEST or PASS
+- Confidence score
+- Three reasons
+- Main risk
+- Investor profile fit
+
+## Step 6: Compare Two Stocks
+
+Scroll to:
+
+**COMPARE STOCKS**
+
+Stock A is the currently selected primary security.
+
+Search for another company in the Stock B search field.
+
+After selecting Stock B, InvestIQ displays:
+
+- Normalized performance comparison
+- Comparative financial metrics
+- Risk comparison
+- Drawdown comparison
+- Intelligence scores
+
+Click:
+
+**GENERATE AI COMPARISON**
+
+The AI generates a structured comparison of the two securities.
+
+---
+
+# 5. How It Works
+
+InvestIQ uses a layered architecture that separates market-data retrieval, quantitative calculations, AI reasoning, output validation, and presentation.
+
+## High-Level Architecture
+The AI reasoning layer uses the Llama 3.3 70B Versatile model through Groq, orchestrated using LangChain.js prompt → model → parser pipelines for market analysis, investment decisions, and stock comparisons.
+
+    User
+      |
+      v
+    Next.js Frontend
+      |
+      v
+    Next.js API Routes
+      |
+      +-----------------------+
+      |                       |
+      v                       v
+    Financial Data API      AI API Routes
+      |                       |
+      v                       v
+    Historical Data       LangChain.js Pipeline
+      |                       |
+      v                       v
+    Metric Calculation     Prompt Template
+      |                       |
+      v                       v
+    Scorecard             Groq LLM
+      |                       |
+      |                       v
+      |                   JSON Parser
+      |                       |
+      +----------+------------+
+                 |
+                 v
+           Validated Response
+                 |
+                 v
+              UI Display
+
+## Research Flow
+
+The main research workflow is:
+
+    Company Search
+          ↓
+    Company Selection
+          ↓
+    Historical Market Data Retrieval
+          ↓
+    Financial Metric Calculation
+          ↓
+    Historical Chart Rendering
+          ↓
+    AI Market Analysis
+          ↓
+    Quantitative Intelligence Scorecard
+          ↓
+    AI Investment Decision
+
+## AI Workflow
+
+The AI workflows use LangChain.js to compose multiple stages.
+
+Conceptually, the pipeline follows:
+
+    Input Data
+        ↓
+    Prompt Template
+        ↓
+    LLM
+        ↓
+    Safe JSON Parser
+        ↓
+    Schema Validation
+        ↓
+    Structured API Response
+        ↓
+    Frontend Rendering
+
+The implementation uses chain composition so that the output of one stage becomes the input to the next stage.
+
+For example:
+
+    Prompt → Model → Parser
+
+This architecture keeps prompt construction, model configuration, and response parsing separated into reusable modules.
+
+## AI Market Analysis Flow
+
+The analysis workflow receives information such as:
+
+- Company name
+- Stock symbol
+- Selected time range
+- Latest close
+- Absolute change
+- Percentage return
+- Period high
+- Period low
+- Average volume
+- Recent historical observations
+
+The model returns structured analysis fields rather than unrestricted text.
+
+## Investment Decision Flow
+
+The investment decision workflow uses multiple information layers:
+
+1. Market statistics
+2. Historical price observations
+3. Quantitative scorecard
+4. Previous AI market analysis
+
+These are combined into structured context for the decision prompt.
+
+The LLM then produces:
+
+    {
+      "decision": "INVEST or PASS",
+      "confidence": number,
+      "reasons": [
+        "reason 1",
+        "reason 2",
+        "reason 3"
+      ],
+      "mainRisk": "...",
+      "investorProfileFit": "..."
+    }
+
+The backend validates the response before sending it to the frontend.
+
+For example:
+
+- Decision must be `INVEST` or `PASS`
+- Confidence must be numeric
+- Reasons must contain exactly three entries
+
+Invalid or malformed responses are rejected rather than being silently displayed.
+
+## Comparison Flow
+
+The comparison workflow follows:
+
+    Stock A Data
+          +
+    Stock B Data
+          ↓
+    Comparative Metrics
+          ↓
+    Comparison Prompt
+          ↓
+    LangChain.js
+          ↓
+    Groq LLM
+          ↓
+    Structured Parser
+          ↓
+    AI Comparison Summary
+
+---
+
+# 6. Key Decisions and Trade-offs
+
+## Decision 1: Combining Quantitative Metrics with AI Reasoning
+
+I chose not to make every part of the application LLM-generated.
+
+Market metrics and scorecard calculations are handled using deterministic calculations, while the LLM is used for interpretation, synthesis, and reasoning.
+
+This creates two layers:
+
+- Quantitative layer for measurable signals
+- AI reasoning layer for explanation and synthesis
+
+### Trade-off
+
+The scorecard is easier to inspect and reproduce, but its weighting system is heuristic and not a professionally validated investment model.
+
+---
+
+## Decision 2: On-Demand AI Generation
+
+AI analysis is generated only after the user clicks the relevant generation button.
+
+### Reason
+
+Automatically calling the LLM whenever a company is selected would:
+
+- Increase API usage
+- Increase cost
+- Create unnecessary requests
+- Make the interface slower
+
+### Trade-off
+
+The user performs one additional click, but gains control over when AI generation occurs.
+
+---
+
+## Decision 3: Structured AI Output
+
+The application requests structured JSON responses from the LLM instead of directly displaying arbitrary free-form model output.
+
+### Reason
+
+Structured output makes the frontend predictable and allows individual fields to be displayed in dedicated UI components.
+
+### Trade-off
+
+LLMs can occasionally return malformed output. Therefore, the project requires parsing, error handling, and validation logic.
+
+---
+
+## Decision 4: LangChain.js for AI Orchestration
+
+LangChain.js is used to organize the AI workflows into composable stages.
+
+The primary structure is:
+
+    Prompt Template
+        ↓
+    Model
+        ↓
+    Parser
+
+### Reason
+
+This keeps prompts, model configuration, and output processing modular instead of placing all AI logic inside API route files.
+
+### Trade-off
+
+For a small application, direct SDK calls would require less abstraction. LangChain becomes more valuable as workflows become more complex and reusable.
+
+---
+
+## Decision 5: Financial API Coverage Instead of Web-Wide Research
+
+The current implementation primarily researches structured historical market data from the configured financial data provider.
+
+### Reason
+
+Structured market data provides consistent numerical inputs for calculations and comparisons.
+
+### Trade-off
+
+The current version does not perform unrestricted web browsing across:
+
+- News articles
+- Annual reports
+- Earnings-call transcripts
+- Regulatory filings
+- Social sentiment
+
+These would provide a broader fundamental and qualitative research layer.
+
+---
+
+## Decision 6: Provider-Dependent Market Coverage
+
+Search availability and historical data availability depend on the configured Financial Modeling Prep API plan and exchange coverage.
+
+### Trade-off
+
+A company may appear in search results while historical data for a specific exchange or symbol is unavailable under the current API plan.
+
+The application handles this limitation instead of fabricating data or silently substituting an unrelated security.
+
+---
+
+## Decision 7: Next.js Full-Stack Architecture
+
+I chose Next.js for both the frontend and backend API routes.
+
+### Reason
+
+This allowed:
+
+- One codebase
+- Shared JavaScript ecosystem
+- Server-side API key protection
+- Simple deployment
+- Direct integration with Vercel
+
+### Trade-off
+
+A separately deployed backend could provide more independent scaling and infrastructure control, but would add unnecessary deployment complexity for the current project scope.
+
+---
+
+# 7. Example Runs
+
+The following are representative application runs.
+
+## Example 1: Apple Inc. — AAPL
+
+### Period
+
+1 Year
+
+### Observed Market Metrics
+
+- Latest Close: $308.63
+- Absolute Change: +$96.19
+- Period Return: +45.28%
+- Period High: $317.40
+- Period Low: $201.50
+- Average Daily Volume: 50.51M
+
+### Intelligence Score
+
+    96 / 100
+
+### Trend Classification
+
+    Strong Bullish
+
+### Momentum
+
+    Strong
+
+### AI Investment Decision
+
+    INVEST
+
+### Confidence
+
+    85%
+
+### Decision Summary
+
+The generated reasoning identified:
+
+- Strong overall upward price trend
+- Positive recent momentum
+- Continued market interest reflected through trading volume
+
+The primary identified risk was potential future volatility caused by the large historical price range and fluctuating trading volume.
+
+---
+
+## Example 2: Apple Inc. vs Microsoft Corporation
+
+### Comparison Period
+
+1 Year
+
+| Metric | AAPL | MSFT |
+|---|---:|---:|
+| Return | +45.28% | -20.49% |
+| Absolute Change | +96.19 | -100.60 |
+| Period High | 317.40 | 555.45 |
+| Period Low | 201.50 | 349.20 |
+| Average Volume | 50.51M | 29.58M |
+| Maximum Drawdown | -13.82% | -34.91% |
+| AI Score | 96/100 | 36/100 |
+
+### AI Comparison Result
+
+The AI comparison identified AAPL as:
+
+- Performance leader
+- Risk leader
+- Momentum leader
+
+The generated comparison concluded that AAPL showed stronger historical performance during the selected period with a smaller maximum drawdown.
+
+> These outputs represent historical-data-based research for the selected period and must not be interpreted as financial advice or predictions of future returns.
+
+---
+
+## Additional Suggested Test Companies
+
+The application can also be tested with supported symbols such as:
+
+- NVDA
+- TSLA
+- MSFT
+- AAPL
+
+Results depend on current API availability and the historical range selected by the user.
+
+---
+
+# 8. Error Handling and Reliability
+
+The application includes handling for:
+
+- Missing environment variables
+- Invalid company selections
+- Missing historical data
+- External API failures
+- LLM provider failures
+- Invalid JSON output
+- Incorrect investment decision values
+- Invalid confidence values
+- Incorrect reason-array lengths
+- Loading states during AI generation
+
+AI-generated responses are parsed and validated before being returned to the frontend.
+
+This prevents malformed model responses from directly breaking the user interface.
+
+---
+
+# 9. What I Would Improve With More Time
+
+## 1. Multi-Source Research Agent
+
+The next version would research multiple information sources, including:
+
+- Company financial statements
+- Annual reports
+- Quarterly earnings
+- Earnings-call transcripts
+- Regulatory filings
+- Recent financial news
+
+The agent could combine quantitative market research with qualitative company research.
+
+## 2. LangGraph Multi-Agent Workflow
+
+A future architecture could use LangGraph.js with specialized research nodes.
+
+For example:
+
+    Company Research Agent
+              ↓
+    Financial Analysis Agent
+              ↓
+    Risk Analysis Agent
+              ↓
+    News Research Agent
+              ↓
+    Decision Agent
+              ↓
+    Final Investment Report
+
+This would create a more autonomous and traceable research process.
+
+## 3. Source Citations
+
+Future AI analysis should provide citations linking each major claim to its source.
+
+This would improve:
+
+- Transparency
+- Verifiability
+- Research quality
+- User trust
+
+## 4. Fundamental Analysis
+
+Future versions could analyze:
+
+- Revenue growth
+- Earnings growth
+- Profit margins
+- P/E ratio
+- Debt-to-equity ratio
+- Free cash flow
+- Return on equity
+
+This would make the decision process broader than technical market analysis.
+
+## 5. News Sentiment Analysis
+
+The research agent could retrieve recent company news and classify sentiment as:
+
+- Positive
+- Neutral
+- Negative
+
+The final decision could combine market metrics, fundamentals, and news sentiment.
+
+## 6. Portfolio-Level Research
+
+Instead of analyzing only individual stocks, a future version could support:
+
+- Watchlists
+- Portfolio construction
+- Portfolio risk analysis
+- Correlation analysis
+- Diversification analysis
+
+## 7. Improved International Market Coverage
+
+The current application depends on the exchange coverage of the configured financial data API plan.
+
+A future version could integrate multiple market-data providers to improve support for international exchanges.
+
+## 8. Caching and Performance Optimization
+
+AI responses and historical data could be cached for a short period.
+
+This would:
+
+- Reduce repeated API calls
+- Reduce LLM cost
+- Improve response speed
+- Improve production reliability
+
+## 9. Streaming AI Responses
+
+Instead of waiting for the complete AI response, future versions could stream generation progress to the interface.
+
+This would improve perceived responsiveness for longer AI workflows.
+
+## 10. Backtesting
+
+A future research system could test whether historical scorecard signals would have produced useful outcomes over previous market periods.
+
+This would help evaluate and improve the heuristic scoring model.
+
+---
+
+# 10. Project Structure
+
+A simplified representation of the project structure:
+
+    investiq/
+    │
+    ├── src/
+    │   ├── app/
+    │   │   ├── api/
+    │   │   │   ├── ai/
+    │   │   │   │   ├── analyze/
+    │   │   │   │   ├── decision/
+    │   │   │   │   └── compare/
+    │   │   │   │
+    │   │   │   ├── company/
+    │   │   │   └── market/
+    │   │   │
+    │   │   ├── layout.js
+    │   │   └── page.js
+    │   │
+    │   ├── components/
+    │   │
+    │   └── lib/
+    │       └── ai/
+    │           ├── groqModel.js
+    │           ├── prompts.js
+    │           └── parsers.js
+    │
+    ├── public/
+    ├── package.json
+    ├── next.config.mjs
+    └── README.md
+
+---
+
+# 11. AI Usage During Development
+
+AI assistance was used throughout the development process as required by the assignment.
+
+AI was used for:
+
+- Architecture discussion
+- Feature planning
+- Debugging
+- LangChain.js integration
+- Prompt design
+- Structured-output design
+- Parser implementation
+- Error-handling improvements
+- Search-result ranking logic
+- Deployment debugging
+- Environment-variable debugging
+- Testing strategy
+- Documentation preparation
+
+The development process remained iterative. AI suggestions were tested against the running application, and implementation issues were debugged through local testing and deployment logs.
+
+Where applicable, AI development conversation logs are included separately with the submission to provide insight into the development and problem-solving process.
+
+---
+
+# 12. Limitations
+
+The current version has the following limitations:
+
+- Investment decisions are based mainly on historical market data and derived metrics.
+- The application does not currently perform unrestricted web research.
+- The application does not guarantee support for every global stock exchange.
+- Historical-data availability depends on the external financial API provider and plan.
+- LLM responses may take several seconds depending on provider response time.
+- The scorecard is a heuristic research tool and not a professionally validated financial model.
+- Past market performance does not predict future returns.
+
+---
+
+# 13. Security
+
+API keys are stored as server-side environment variables.
+
+Required variables:
+
+    FMP_API_KEY
+    GROQ_API_KEY
+
+Secrets must never be committed to the repository.
+
+For production deployment, environment variables should be configured through the deployment platform's secure environment-variable settings.
+
+If an API key is accidentally exposed in source code, logs, screenshots, or public communication, it should be revoked and replaced immediately.
+
+---
+
+# 14. Disclaimer
+
+InvestIQ is an educational AI research project.
+
+The information, scores, comparisons, AI analysis, and INVEST/PASS decisions generated by the application are not financial advice, investment recommendations, or guarantees of future performance.
+
+Users should conduct independent research and consult qualified financial professionals before making investment decisions.
+
+---
+
+## Author
+
+Latika
+
+B.Tech Computer Science and Engineering Student
+
+Built as part of the AI Product Development Engineer Internship Take-Home Assignment.
