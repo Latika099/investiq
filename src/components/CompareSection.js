@@ -86,62 +86,137 @@ export default function CompareSection({ companyA, pricesA, selectedRange }) {
     }
   };
 
-  // Validate and select Stock B
-  // Does NOT close the dropdown or commit companyB until history data is confirmed usable.
+  // Helper: test whether a history API response is usable
+  function isUsableHistory(data) {
+    const prices = data?.prices;
+    return (
+      data?.success === true &&
+      Array.isArray(prices) &&
+      prices.length >= 5 &&
+      prices.some(p => p.date && typeof p.close === 'number')
+    );
+  }
+
+  /**
+   * Normalise a company name for comparison: uppercase, strip common legal
+   * suffixes (Ltd, Inc, PLC, …), collapse whitespace.
+   */
+  function normaliseName(name) {
+    return (name || '')
+      .toUpperCase()
+      .replace(/\b(LIMITED|LTD|INCORPORATED|INC|CORPORATION|CORP|PLC|SA|AG|NV|SE)\b\.?/g, '')
+      .replace(/\s+/g, ' ')
+      .trim();
+  }
+
+  /**
+   * Returns true when `candidate` represents the *same company* as `clicked`.
+   *
+   * Criteria (all evaluated on normalised names):
+   *   – One name starts with the other (handles "Tata Consultancy Services" ↔
+   *     "Tata Consultancy Services Limited")
+   *
+   * Deliberately strict — we do NOT fall back to a shared first-word check
+   * because that would incorrectly group "Container Store" with "TCS Group".
+   */
+  function isSameCompany(clicked, candidate) {
+    if (!clicked.name || !candidate.name) return false;
+    const a = normaliseName(clicked.name);
+    const b = normaliseName(candidate.name);
+    // Must share substantial overlap — at least one starts with the other
+    return (a.startsWith(b) || b.startsWith(a)) && Math.min(a.length, b.length) >= 5;
+  }
+
+  // Validate and select Stock B with automatic sequential fallback.
+  //
+  // Strategy:
+  //   1. Try the clicked symbol first.
+  //   2. If it fails, try any *other* search result that represents the **same
+  //      company** (by name identity, not just a shared first word).
+  //   3. Never try unrelated companies just because they happen to have data.
+  //   4. Deduplicate candidates by symbol so we never hit the same URL twice.
+  //   5. If all same-company candidates fail, show the required error.
+  //   6. Stale-async guard: discard any response if a newer selection was made.
   const handleSelectB = async (company, index) => {
-    // Prevent same selection
+    // Prevent same selection as Stock A
     if (company.symbol === companyA?.symbol) {
       setBSearchError('Stock B cannot be the same as Stock A. Choose a different company.');
       return;
     }
 
-    // Stamp this attempt
-    console.log("CLICKED STOCK B:", company.symbol);
+    // Stamp this attempt — responses from superseded attempts are discarded
     selectionAttemptRef.current += 1;
     const thisAttempt = selectionAttemptRef.current;
+
+    // Build candidate list: clicked symbol first, then same-company alternates
+    const seenSymbols = new Set([company.symbol]);
+    const sameCompanyAlts = bResults.filter((r, i) => {
+      if (i === index) return false;                 // skip clicked entry
+      if (!r.symbol || seenSymbols.has(r.symbol)) return false; // deduplicate
+      if (!isSameCompany(company, r)) return false;
+      seenSymbols.add(r.symbol);
+      return true;
+    });
+    const candidates = [company, ...sameCompanyAlts];
+
+    if (process.env.NODE_ENV !== 'production') {
+      console.log(
+        `[compare] Clicked: ${company.symbol} ("${company.name}") | ` +
+        `Candidates (same company only): [${candidates.map(c => c.symbol).join(', ')}]`
+      );
+    }
 
     setValidatingIndex(index);
     setBDataError(null);
     setBSearchError(null);
 
-    try {
-      const res = await fetch(`/api/market/history?symbol=${encodeURIComponent(company.symbol)}`);
-      const data = await res.json();
+    let committed = false;
 
-      // Discard if a newer selection attempt was started
+    for (const candidate of candidates) {
+      // Abort if the user started a newer selection
       if (selectionAttemptRef.current !== thisAttempt) return;
 
-      // Validate usability: success + prices array + enough records with date+close
-      const prices = data?.prices;
-      const usable = data?.success === true &&
-        Array.isArray(prices) &&
-        prices.length >= 5 &&
-        prices.some(p => p.date && typeof p.close === 'number');
+      try {
+        const res  = await fetch(`/api/market/history?symbol=${encodeURIComponent(candidate.symbol)}`);
+        const data = await res.json();
 
-      if (usable) {
-        // Commit selection — close dropdown, update state
-        setCompanyB(company);
-        setPricesB(prices);
-        setBResults([]);
-        setBQuery('');
-        setAiComparison(null);
-        setBDataError(null);
-      } else {
-        // Keep dropdown open with a clear, user-friendly inline error
-        setBSearchError(
-          `Historical data is unavailable for this security. Please choose another result.`
-        );
-      }
-    } catch (err) {
-      if (selectionAttemptRef.current !== thisAttempt) return;
-      setBSearchError(
-        `Could not verify market data for ${company.symbol}. Please choose another result.`
-      );
-    } finally {
-      if (selectionAttemptRef.current === thisAttempt) {
-        setValidatingIndex(null);
+        if (selectionAttemptRef.current !== thisAttempt) return;
+
+        if (process.env.NODE_ENV !== 'production') {
+          const cnt = Array.isArray(data?.prices) ? data.prices.length : 'N/A';
+          console.log(`[compare]   → ${candidate.symbol}: success=${data?.success}, records=${cnt}`);
+        }
+
+        if (isUsableHistory(data)) {
+          // Commit — close dropdown and update state
+          setCompanyB(candidate);
+          setPricesB(data.prices);
+          setBResults([]);
+          setBQuery('');
+          setAiComparison(null);
+          setBDataError(null);
+          committed = true;
+          break;
+        }
+        // Not usable — try next same-company candidate
+      } catch (err) {
+        if (selectionAttemptRef.current !== thisAttempt) return;
+        if (process.env.NODE_ENV !== 'production') {
+          console.warn(`[compare]   → ${candidate.symbol}: network error — ${err.message}`);
+        }
+        // Continue to next same-company candidate
       }
     }
+
+    if (selectionAttemptRef.current !== thisAttempt) return;
+
+    if (!committed) {
+      setBSearchError(
+        'Historical data is unavailable for this security or exchange. Please choose another result.'
+      );
+    }
+
+    setValidatingIndex(null);
   };
 
   // Compute filtered slices for both stocks using the shared selectedRange
