@@ -1,0 +1,30 @@
+{
+  "conversations": [
+    {
+      "id": "6a4c6d74-5a08-43fe-83a6-aa50421b4d05",
+      "title": "Fixing International Stock Resolution",
+      "createdAt": "2026-07-05T08:36:23Z",
+      "lastModifiedAt": "2026-07-05T08:58:03Z",
+      "artifacts": [
+        "international_symbol_fix.md",
+        "browser/scratchpad_lrb3an2z.md"
+      ]
+    },
+    {
+      "id": "f94e8996-f0c7-418d-82d3-69e6bebeba73",
+      "title": "Integrating LangChain into InvestIQ",
+      "createdAt": "2026-07-04T18:26:30Z",
+      "lastModifiedAt": "2026-07-04T19:32:17Z",
+      "artifacts": []
+    },
+    {
+      "id": "16a933d7-d0ed-4e96-a2c7-5fd59c13564c",
+      "title": "Stabilizing Stock Comparison Feature",
+      "createdAt": "2026-07-04T14:24:06Z",
+      "lastModifiedAt": "2026-07-04T16:59:43Z",
+      "artifacts": [
+        "browser/scratchpad_nfc4g0h8.md"
+      ]
+    }
+  ]
+}
